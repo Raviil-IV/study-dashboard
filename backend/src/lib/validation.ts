@@ -98,6 +98,7 @@ export const settingsSchema = z.object({
   pomodoroWorkMinutes: z.number().int().min(1).max(120),
   pomodoroShortBreakMinutes: z.number().int().min(1).max(60),
   pomodoroLongBreakMinutes: z.number().int().min(1).max(120),
+  activeModeId: z.string().uuid().nullable().optional(),
 })
 
 export const gameRecordSchema = z.object({

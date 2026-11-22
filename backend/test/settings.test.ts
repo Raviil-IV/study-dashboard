@@ -28,6 +28,52 @@ describe('settings', () => {
     const res = await agent.put('/api/settings').send({ theme: 'dark', pomodoroWorkMinutes: 0, pomodoroShortBreakMinutes: 5, pomodoroLongBreakMinutes: 15 })
     expect(res.status).toBe(400)
   })
+
+  const BASE = { theme: 'system', pomodoroWorkMinutes: 25, pomodoroShortBreakMinutes: 5, pomodoroLongBreakMinutes: 15 }
+
+  it('stores the active mode and returns it from the state', async () => {
+    const agent = createAgent()
+    await signUp(agent, 'active-mode')
+    const defaultMode = (await agent.get('/api/state')).body.modes[0].id
+    const put = await agent.put('/api/settings').send({ ...BASE, activeModeId: defaultMode })
+    expect(put.status).toBe(200)
+    expect(put.body.activeModeId).toBe(defaultMode)
+    const state = await agent.get('/api/state')
+    expect(state.body.settings.activeModeId).toBe(defaultMode)
+  })
+
+  it('accepts null as «Общий»', async () => {
+    const agent = createAgent()
+    await signUp(agent, 'active-mode-null')
+    const put = await agent.put('/api/settings').send({ ...BASE, activeModeId: null })
+    expect(put.status).toBe(200)
+    expect(put.body.activeModeId).toBeNull()
+  })
+
+  it('rejects a foreign active mode with 400 INVALID_MODE', async () => {
+    const owner = createAgent()
+    await signUp(owner, 'settings-owner')
+    const foreignMode = (await owner.get('/api/state')).body.modes[0].id
+
+    const agent = createAgent()
+    await signUp(agent, 'settings-intruder')
+    const res = await agent.put('/api/settings').send({ ...BASE, activeModeId: foreignMode })
+    expect(res.status).toBe(400)
+    expect(res.body.error.code).toBe('INVALID_MODE')
+  })
+
+  it('keeps the active mode when the field is omitted by a legacy client', async () => {
+    const agent = createAgent()
+    await signUp(agent, 'active-mode-legacy')
+    const modeId = (await agent.get('/api/state')).body.modes[0].id
+    await agent.put('/api/settings').send({ ...BASE, activeModeId: modeId })
+
+    const res = await agent.put('/api/settings').send({ ...BASE, theme: 'dark' })
+    expect(res.status).toBe(200)
+    expect(res.body.activeModeId).toBe(modeId)
+    const state = await agent.get('/api/state')
+    expect(state.body.settings.activeModeId).toBe(modeId)
+  })
 })
 
 describe('settingsSchema', () => {
