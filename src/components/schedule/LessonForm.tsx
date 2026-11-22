@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import type { Lesson } from '../../types'
+import type { Lesson, Mode } from '../../types'
 import { WEEKDAYS, SUBJECT_COLORS, COLOR_NAMES } from '../../lib/constants'
 import { parseLocalDate } from '../../lib/date'
 import Input from '../ui/Input'
@@ -8,6 +8,7 @@ import Button from '../ui/Button'
 
 export interface LessonFormValues {
   title: string
+  modeId: string
   weekday: number
   startTime: string
   endTime: string
@@ -21,6 +22,7 @@ export interface LessonFormValues {
 
 const DEFAULT_VALUES: LessonFormValues = {
   title: '',
+  modeId: '',
   weekday: 1,
   startTime: '09:00',
   endTime: '10:30',
@@ -35,12 +37,16 @@ const DEFAULT_VALUES: LessonFormValues = {
 export default function LessonForm({
   initial,
   initialDate,
+  modes,
+  defaultModeId,
   onSubmit,
   onCancel,
   onDelete,
 }: {
   initial?: Lesson
   initialDate?: string
+  modes: Mode[]
+  defaultModeId?: string | null
   onSubmit: (values: LessonFormValues) => void
   onCancel: () => void
   onDelete?: () => void
@@ -49,6 +55,7 @@ export default function LessonForm({
     if (initial) {
       return {
         title: initial.title,
+        modeId: initial.modeId,
         weekday: initial.weekday,
         startTime: initial.allDay ? '00:00' : initial.startTime,
         endTime: initial.allDay ? '23:59' : initial.endTime,
@@ -60,8 +67,8 @@ export default function LessonForm({
         allDay: initial.allDay ?? false,
       }
     }
-    if (initialDate) return { ...DEFAULT_VALUES, type: 'once', date: initialDate }
-    return DEFAULT_VALUES
+    if (initialDate) return { ...DEFAULT_VALUES, modeId: defaultModeId ?? modes[0]?.id ?? '', type: 'once', date: initialDate }
+    return { ...DEFAULT_VALUES, modeId: defaultModeId ?? modes[0]?.id ?? '' }
   })
   // Время, к которому вернёмся при снятии флага «Весь день».
   const [timed, setTimed] = useState(() => ({
@@ -80,6 +87,10 @@ export default function LessonForm({
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
+    if (!values.modeId) {
+      setError('Выберите режим')
+      return
+    }
     if (!values.title.trim()) {
       setError('Введите название события')
       return
@@ -100,6 +111,9 @@ export default function LessonForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
+      <Select label="Режим" value={values.modeId} onChange={(e) => setValues({ ...values, modeId: e.target.value })}>
+        {modes.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+      </Select>
       <fieldset>
         <legend className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Тип события</legend>
         <div className="flex gap-4">

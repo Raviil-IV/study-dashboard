@@ -3,8 +3,14 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import LessonForm from './LessonForm'
 
+const modes = [
+  { id: 'm1', name: 'Основной', createdAt: '2026-01-01T00:00:00.000Z' },
+  { id: 'm2', name: 'Учёба', createdAt: '2026-01-02T00:00:00.000Z' },
+]
 const baseProps = {
   initial: undefined,
+  modes,
+  defaultModeId: 'm1',
   onSubmit: () => {},
   onCancel: () => {},
 }
@@ -54,6 +60,34 @@ describe('LessonForm', () => {
     await user.click(screen.getByLabelText('Весь день'))
     expect(screen.queryByLabelText('Начало')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Конец')).not.toBeInTheDocument()
+  })
+
+  it('falls back to the first mode when no default is given', () => {
+    render(<LessonForm {...baseProps} defaultModeId={null} />)
+    expect(screen.getByLabelText('Режим')).toHaveValue('m1')
+  })
+
+  it('defaults to the provided mode and submits it', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn()
+    render(<LessonForm {...baseProps} defaultModeId="m2" onSubmit={onSubmit} />)
+    expect(screen.getByLabelText('Режим')).toHaveValue('m2')
+    await user.type(screen.getByLabelText('Название'), 'Физика')
+    await user.click(screen.getByRole('button', { name: 'Сохранить' }))
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ modeId: 'm2' })
+  })
+
+  it('lets the user switch the mode of an existing event', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn()
+    const initial = {
+      id: 'l1', title: 'Пара', type: 'weekly' as const, weekday: 1,
+      startTime: '09:00', endTime: '10:30', modeId: 'm1',
+    }
+    render(<LessonForm {...baseProps} modes={modes} initial={initial} onSubmit={onSubmit} />)
+    await user.selectOptions(screen.getByLabelText('Режим'), 'm2')
+    await user.click(screen.getByRole('button', { name: 'Сохранить' }))
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ modeId: 'm2' })
   })
 
   it('submits an all-day event with the sentinel times', async () => {
