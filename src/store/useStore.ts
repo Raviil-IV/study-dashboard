@@ -25,8 +25,8 @@ export interface StoreState {
   addLesson: (input: Omit<Lesson, 'id'>) => void
   updateLesson: (id: string, patch: Partial<Lesson>) => void
   removeLesson: (id: string) => void
-  applyRanepaImport: (url: string, lessons: Lesson[]) => void
-  removeRanepaImports: () => void
+  applyRanepaImport: (url: string, modeId: string, lessons: Lesson[]) => void
+  removeRanepaImports: (modeId: string) => void
   addTask: (input: TaskInput) => void
   updateTask: (id: string, patch: Partial<Task>) => void
   removeTask: (id: string) => void
@@ -116,18 +116,18 @@ export const useStore = create<StoreState>((set, get) => ({
     })
   },
 
-  applyRanepaImport: (url, imported) => {
+  applyRanepaImport: (url, modeId, imported) => {
     set((s) => ({
-      lessons: [...s.lessons.filter((l) => l.sourceUrl !== url), ...imported],
+      lessons: [...s.lessons.filter((l) => !(l.sourceUrl === url && l.modeId === modeId)), ...imported],
     }))
-    log.info('ranepa import applied', { url, count: imported.length })
+    log.info('ranepa import applied', { url, modeId, count: imported.length })
   },
 
-  removeRanepaImports: () => {
+  removeRanepaImports: (modeId) => {
     const prev = get().lessons
-    set((s) => ({ lessons: s.lessons.filter((l) => !l.sourceUrl) }))
-    log.info('ranepa imports removed locally')
-    void api.delete('/ranepa/import').catch((err) => {
+    set((s) => ({ lessons: s.lessons.filter((l) => !(l.sourceUrl && l.modeId === modeId)) }))
+    log.info('ranepa imports removed locally', { modeId })
+    void api.delete(`/ranepa/import?modeId=${modeId}`).catch((err) => {
       set({ lessons: prev })
       notifyError(err)
     })

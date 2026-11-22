@@ -15,10 +15,12 @@ function shortDate(iso?: string): string {
 }
 
 export default function RanepaImportModal({
+  modeId,
   existing,
   onClose,
   onImported,
 }: {
+  modeId: string
   existing: RanepaImportStatus | null
   onClose: () => void
   onImported: (url: string, lessons: Lesson[]) => void
@@ -75,6 +77,7 @@ export default function RanepaImportModal({
         .filter((f): f is { index: number; date: string } => f !== null)
       const res = await api.post<{ groupName: string; count: number; lessons: Lesson[] }>('/ranepa/import', {
         url: trimmedUrl,
+        modeId,
         ...(multiGroup && { groups: selectedGroups }),
         ...(fixes.length > 0 && { fixes }),
       })

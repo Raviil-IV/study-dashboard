@@ -23,7 +23,7 @@ beforeEach(() => {
 function renderModal(existing: RanepaImportStatus | null = null) {
   const onClose = vi.fn()
   const onImported = vi.fn()
-  render(<RanepaImportModal existing={existing} onClose={onClose} onImported={onImported} />)
+  render(<RanepaImportModal modeId="m1" existing={existing} onClose={onClose} onImported={onImported} />)
   return { onClose, onImported }
 }
 
@@ -74,7 +74,7 @@ describe('RanepaImportModal', () => {
     await user.click(screen.getByRole('button', { name: 'Загрузить' }))
     await user.click(await screen.findByRole('button', { name: 'Импортировать' }))
 
-    expect(postMock).toHaveBeenLastCalledWith('/ranepa/import', { url: URL_RANEPA })
+    expect(postMock).toHaveBeenLastCalledWith('/ranepa/import', { url: URL_RANEPA, modeId: 'm1' })
     expect(onImported).toHaveBeenCalledWith(URL_RANEPA, [{ id: 'l1', title: 'Пара', type: 'once', weekday: 5, startTime: '18:30', endTime: '19:50', date: '2026-09-04', sourceUrl: URL_RANEPA }])
   })
 
@@ -154,6 +154,7 @@ describe('RanepaImportModal', () => {
 
     expect(postMock).toHaveBeenLastCalledWith('/ranepa/import', {
       url: URL_RANEPA,
+      modeId: 'm1',
       fixes: [{ index: 0, date: '2026-10-31' }],
     })
   })
@@ -206,6 +207,7 @@ describe('RanepaImportModal', () => {
 
     expect(postMock).toHaveBeenLastCalledWith('/ranepa/import', {
       url: URL_RANEPA,
+      modeId: 'm1',
       groups: ['БИ-3-24-04', 'БИ-3-24-03-04'],
     })
   })
