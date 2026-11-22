@@ -1,11 +1,12 @@
 import { create } from 'zustand'
-import type { Deadline, FocusSession, Lesson, Note, Settings, Task } from '../types'
+import type { Deadline, FocusSession, Lesson, Mode, Note, Settings, Task } from '../types'
 import type { GameId, GameDifficulty, GameRecord } from '../lib/games/types'
 import { EMPTY_GAME_RECORDS } from '../lib/games/types'
 import { api } from '../lib/api'
 import { notifyError } from '../lib/toast'
 import { uid } from '../lib/id'
 import { createLogger } from '../lib/logger'
+import { normalizeState } from '../lib/normalizeState'
 
 const log = createLogger('Store')
 
@@ -19,6 +20,7 @@ export interface StoreState {
   notes: Note[]
   focusSessions: FocusSession[]
   settings: Settings
+  modes: Mode[]
   gameRecords: GameRecord
   addLesson: (input: Omit<Lesson, 'id'>) => void
   updateLesson: (id: string, patch: Partial<Lesson>) => void
@@ -43,7 +45,7 @@ export interface StoreState {
   resetLocal: () => void
 }
 
-export type ServerState = Pick<StoreState, 'lessons' | 'tasks' | 'deadlines' | 'notes' | 'focusSessions' | 'settings' | 'gameRecords'>
+export type ServerState = Pick<StoreState, 'lessons' | 'tasks' | 'deadlines' | 'notes' | 'focusSessions' | 'settings' | 'modes' | 'gameRecords'>
 
 const EMPTY_STATE: ServerState = {
   lessons: [],
@@ -51,7 +53,14 @@ const EMPTY_STATE: ServerState = {
   deadlines: [],
   notes: [],
   focusSessions: [],
-  settings: { theme: 'system', pomodoroWorkMinutes: 25, pomodoroShortBreakMinutes: 5, pomodoroLongBreakMinutes: 15 },
+  settings: {
+    theme: 'system',
+    pomodoroWorkMinutes: 25,
+    pomodoroShortBreakMinutes: 5,
+    pomodoroLongBreakMinutes: 15,
+    activeModeId: null,
+  },
+  modes: [],
   gameRecords: EMPTY_GAME_RECORDS,
 }
 
@@ -291,6 +300,6 @@ export const useStore = create<StoreState>((set, get) => ({
     }
   },
 
-  hydrate: (state) => set({ ...state }),
+  hydrate: (state) => set({ ...normalizeState(state) }),
   resetLocal: () => set({ ...EMPTY_STATE }),
 }))

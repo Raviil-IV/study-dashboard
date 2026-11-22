@@ -1,5 +1,12 @@
+export interface Mode {
+  id: string
+  name: string
+  createdAt: string
+}
+
 export interface Lesson {
   id: string
+  modeId: string
   title: string
   type: 'weekly' | 'once'
   weekday: number // 0 = Sunday ... 6 = Saturday
@@ -61,10 +68,12 @@ export interface Settings {
   pomodoroWorkMinutes: number
   pomodoroShortBreakMinutes: number
   pomodoroLongBreakMinutes: number
+  activeModeId: string | null
 }
 
 export interface RanepaImportStatus {
   url: string
+  modeId: string
   groupName?: string
   syncedAt: string // ISO datetime
   groups: string[] // сохранённый фильтр групп (пусто = все)
