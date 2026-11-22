@@ -18,7 +18,8 @@ const { hydrateMock, resetLocalMock, loadCachedMock, cacheStateMock, clearCached
     deadlines: [],
     notes: [],
     focusSessions: [],
-    settings: { theme: 'dark', pomodoroWorkMinutes: 25, pomodoroShortBreakMinutes: 5, pomodoroLongBreakMinutes: 15 },
+    modes: [],
+    settings: { theme: 'dark', pomodoroWorkMinutes: 25, pomodoroShortBreakMinutes: 5, pomodoroLongBreakMinutes: 15, activeModeId: null },
     gameRecords: { memory: {}, snake: {}, minesweeper: {} },
   } as ServerState,
 }))
@@ -98,6 +99,15 @@ describe('useAuth', () => {
   it('login() propagates ApiError message', async () => {
     mockedPost.mockRejectedValueOnce(new ApiError(401, 'INVALID_CREDENTIALS', 'Неверный логин или пароль'))
     await expect(useAuth.getState().login('alice', 'wrong')).rejects.toThrow('Неверный логин или пароль')
+  })
+
+  it('register() authenticates and loads the initial state', async () => {
+    mockedPost.mockResolvedValueOnce({ id: 'u1', login: 'bob' })
+    mockedGet.mockResolvedValueOnce({ lessons: [], modes: [] })
+    await useAuth.getState().register('bob', 'password123')
+    expect(useAuth.getState().status).toBe('authed')
+    expect(hydrateMock).toHaveBeenCalled()
+    expect(cacheStateMock).toHaveBeenCalled()
   })
 
   it('logout() resets local state, clears the cache and returns to guest', async () => {

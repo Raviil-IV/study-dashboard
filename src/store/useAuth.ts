@@ -55,6 +55,9 @@ export const useAuth = create<AuthState>((set, get) => ({
 
   register: async (login, password) => {
     const user = await api.post<{ id: string; login: string; role: Role }>('/auth/register', { login, password })
+    const state = await api.get<ServerState>('/state')
+    useStore.getState().hydrate(state)
+    cacheState(state)
     set({ user, status: 'authed' })
   },
 
@@ -82,6 +85,7 @@ useStore.subscribe((state) => {
     notes: state.notes,
     focusSessions: state.focusSessions,
     settings: state.settings,
+    modes: state.modes,
     gameRecords: state.gameRecords,
   })
 })

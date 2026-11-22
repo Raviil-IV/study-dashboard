@@ -14,6 +14,8 @@ vi.mock('../lib/api', () => ({
 }))
 vi.mock('../lib/toast', () => ({ notifyError: vi.fn(), useToast: { getState: () => ({ show: vi.fn() }) } }))
 
+const MODE = { id: 'm1', name: 'Основной', createdAt: '2026-01-01T00:00:00.000Z' }
+
 beforeEach(() => {
   vi.clearAllMocks()
   useStore.setState({
@@ -22,7 +24,8 @@ beforeEach(() => {
     deadlines: [],
     notes: [],
     focusSessions: [],
-    settings: { theme: 'system', pomodoroWorkMinutes: 25, pomodoroShortBreakMinutes: 5, pomodoroLongBreakMinutes: 15 },
+    modes: [],
+    settings: { theme: 'system', pomodoroWorkMinutes: 25, pomodoroShortBreakMinutes: 5, pomodoroLongBreakMinutes: 15, activeModeId: null },
     gameRecords: { memory: {}, snake: {}, minesweeper: {} },
   })
 })
@@ -309,5 +312,75 @@ describe('useStore', () => {
     expect(useStore.getState().focusSessions).toHaveLength(1)
     expect(useStore.getState().focusSessions[0].id).toBe(created.id)
     expect(useStore.getState().focusSessions.some((f) => f.id === tempId)).toBe(false)
+  })
+
+  it('adds a mode optimistically and adopts the server row', async () => {
+    postMock.mockResolvedValue({ ...MODE, id: 'server-id', name: 'Учёба' })
+    const created = await useStore.getState().addMode('Учёба')
+    expect(created?.id).toBe('server-id')
+    expect(useStore.getState().modes.map((m) => m.name)).toContain('Учёба')
+    expect(postMock).toHaveBeenCalledWith('/modes', expect.objectContaining({ name: 'Учёба' }))
+  })
+
+  it('rolls back an optimistic mode add on failure', async () => {
+    postMock.mockRejectedValue(new Error('fail'))
+    const created = await useStore.getState().addMode('Учёба')
+    expect(created).toBeNull()
+    expect(useStore.getState().modes).toHaveLength(0)
+  })
+
+  it('renames a mode optimistically and rolls back on failure', async () => {
+    useStore.setState({ modes: [MODE] })
+    patchMock.mockRejectedValue(new Error('fail'))
+    const ok = await useStore.getState().renameMode('m1', 'Учёба')
+    expect(ok).toBe(false)
+    expect(useStore.getState().modes[0].name).toBe('Основной')
+  })
+
+  it('removes a mode with its lessons and clears the active mode', async () => {
+    useStore.setState({
+      modes: [MODE, { id: 'm2', name: 'Учёба', createdAt: '2026-01-02T00:00:00.000Z' }],
+      lessons: [
+        { id: 'l1', title: 'Пара', modeId: 'm2', type: 'weekly', weekday: 1, startTime: '09:00', endTime: '10:30' },
+        { id: 'l2', title: 'Другая', modeId: 'm1', type: 'weekly', weekday: 2, startTime: '09:00', endTime: '10:30' },
+      ],
+      settings: { ...useStore.getState().settings, activeModeId: 'm2' },
+    })
+    deleteMock.mockResolvedValue(undefined)
+    const ok = await useStore.getState().removeMode('m2')
+    expect(ok).toBe(true)
+    expect(useStore.getState().modes.map((m) => m.id)).toEqual(['m1'])
+    expect(useStore.getState().lessons.map((l) => l.id)).toEqual(['l2'])
+    expect(useStore.getState().settings.activeModeId).toBeNull()
+    expect(deleteMock).toHaveBeenCalledWith('/modes/m2')
+  })
+
+  it('restores the mode, its lessons and the active mode on a failed delete', async () => {
+    useStore.setState({
+      modes: [MODE, { id: 'm2', name: 'Учёба', createdAt: '2026-01-02T00:00:00.000Z' }],
+      lessons: [{ id: 'l1', title: 'Пара', modeId: 'm2', type: 'weekly', weekday: 1, startTime: '09:00', endTime: '10:30' }],
+      settings: { ...useStore.getState().settings, activeModeId: 'm2' },
+    })
+    deleteMock.mockRejectedValue(new Error('fail'))
+    const ok = await useStore.getState().removeMode('m2')
+    expect(ok).toBe(false)
+    expect(useStore.getState().modes).toHaveLength(2)
+    expect(useStore.getState().lessons).toHaveLength(1)
+    expect(useStore.getState().settings.activeModeId).toBe('m2')
+  })
+
+  it('sanitizes a stale active mode id before saving settings', () => {
+    putMock.mockResolvedValue({})
+    useStore.setState({ modes: [MODE], settings: { ...useStore.getState().settings, activeModeId: 'gone' } })
+    useStore.getState().setActiveMode('gone')
+    expect(putMock).toHaveBeenCalledWith('/settings', expect.objectContaining({ activeModeId: null }))
+  })
+
+  it('sets a valid active mode', () => {
+    putMock.mockResolvedValue({})
+    useStore.setState({ modes: [MODE] })
+    useStore.getState().setActiveMode('m1')
+    expect(useStore.getState().settings.activeModeId).toBe('m1')
+    expect(putMock).toHaveBeenCalledWith('/settings', expect.objectContaining({ activeModeId: 'm1' }))
   })
 })

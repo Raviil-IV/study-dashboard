@@ -40,6 +40,10 @@ export interface StoreState {
   togglePinNote: (id: string) => void
   addFocusSession: (input: Omit<FocusSession, 'id' | 'startedAt'>) => void
   updateSettings: (patch: Partial<Settings>) => void
+  addMode: (name: string) => Promise<Mode | null>
+  renameMode: (id: string, name: string) => Promise<boolean>
+  removeMode: (id: string) => Promise<boolean>
+  setActiveMode: (id: string | null) => void
   submitGameRecord: (game: GameId, difficulty: GameDifficulty, value: number) => Promise<boolean>
   hydrate: (state: ServerState) => void
   resetLocal: () => void
@@ -66,6 +70,12 @@ const EMPTY_STATE: ServerState = {
 
 function rollback<T extends { id: string }>(items: T[], id: string, prev: T): T[] {
   return items.map((item) => (item.id === id ? { ...prev } : item))
+}
+
+function normalizeSettings(next: Settings, modes: Mode[]): Settings {
+  return next.activeModeId && !modes.some((m) => m.id === next.activeModeId)
+    ? { ...next, activeModeId: null }
+    : next
 }
 
 export const useStore = create<StoreState>((set, get) => ({
@@ -275,13 +285,67 @@ export const useStore = create<StoreState>((set, get) => ({
 
   updateSettings: (patch) => {
     const prev = get().settings
-    const next = { ...prev, ...patch }
+    const next = normalizeSettings({ ...prev, ...patch }, get().modes)
     set({ settings: next })
     log.info('settings updated locally', { changes: patch })
     void api.put<Settings>('/settings', next).catch((err) => {
       set({ settings: prev })
       notifyError(err)
     })
+  },
+
+  addMode: async (name) => {
+    const mode: Mode = { id: uid(), name: name.trim(), createdAt: new Date().toISOString() }
+    set((s) => ({ modes: [...s.modes, mode] }))
+    try {
+      const created = await api.post<Mode>('/modes', mode)
+      if (!created?.id) return null
+      set((s) => ({ modes: s.modes.map((m) => (m.id === mode.id ? created : m)) }))
+      return created
+    } catch (err) {
+      set((s) => ({ modes: s.modes.filter((m) => m.id !== mode.id) }))
+      notifyError(err)
+      return null
+    }
+  },
+
+  renameMode: async (id, name) => {
+    const prev = get().modes.find((m) => m.id === id)
+    if (!prev) return false
+    const trimmed = name.trim()
+    set((s) => ({ modes: s.modes.map((m) => (m.id === id ? { ...m, name: trimmed } : m)) }))
+    try {
+      const updated = await api.patch<Mode>(`/modes/${id}`, { name: trimmed })
+      if (updated?.id) set((s) => ({ modes: s.modes.map((m) => (m.id === id ? updated : m)) }))
+      return true
+    } catch (err) {
+      set((s) => ({ modes: s.modes.map((m) => (m.id === id ? prev : m)) }))
+      notifyError(err)
+      return false
+    }
+  },
+
+  removeMode: async (id) => {
+    const prevModes = get().modes
+    const prevLessons = get().lessons
+    const prevSettings = get().settings
+    set((s) => ({
+      modes: s.modes.filter((m) => m.id !== id),
+      lessons: s.lessons.filter((l) => l.modeId !== id),
+      settings: s.settings.activeModeId === id ? { ...s.settings, activeModeId: null } : s.settings,
+    }))
+    try {
+      await api.delete(`/modes/${id}`)
+      return true
+    } catch (err) {
+      set({ modes: prevModes, lessons: prevLessons, settings: prevSettings })
+      notifyError(err)
+      return false
+    }
+  },
+
+  setActiveMode: (id) => {
+    get().updateSettings({ activeModeId: id })
   },
 
   submitGameRecord: async (game, difficulty, value) => {
