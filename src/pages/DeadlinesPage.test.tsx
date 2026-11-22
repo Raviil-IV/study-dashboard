@@ -40,7 +40,7 @@ beforeEach(() => {
     tasks: [],
     notes: [],
     focusSessions: [],
-    settings: { theme: 'system', pomodoroWorkMinutes: 25, pomodoroShortBreakMinutes: 5, pomodoroLongBreakMinutes: 15 },
+    settings: { theme: 'system', pomodoroWorkMinutes: 25, pomodoroShortBreakMinutes: 5, pomodoroLongBreakMinutes: 15, activeModeId: null },
     deadlines: [
       { id: '1', title: 'Контрольная по алгебре', type: 'test', subject: 'Математика', date: iso(1), createdAt: new Date().toISOString() },
       { id: '2', title: 'Старый экзамен', type: 'exam', subject: 'Физика', date: iso(-3), createdAt: new Date().toISOString() },

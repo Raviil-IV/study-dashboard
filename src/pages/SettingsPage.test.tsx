@@ -24,7 +24,7 @@ beforeEach(() => {
     deadlines: [],
     notes: [],
     focusSessions: [],
-    settings: { theme: 'system', pomodoroWorkMinutes: 25, pomodoroShortBreakMinutes: 5, pomodoroLongBreakMinutes: 15 },
+    settings: { theme: 'system', pomodoroWorkMinutes: 25, pomodoroShortBreakMinutes: 5, pomodoroLongBreakMinutes: 15, activeModeId: null },
   })
 })
 

@@ -16,7 +16,7 @@ beforeEach(() => {
     deadlines: [],
     notes: [],
     focusSessions: [],
-    settings: { theme: 'system', pomodoroWorkMinutes: 25, pomodoroShortBreakMinutes: 5, pomodoroLongBreakMinutes: 15 },
+    settings: { theme: 'system', pomodoroWorkMinutes: 25, pomodoroShortBreakMinutes: 5, pomodoroLongBreakMinutes: 15, activeModeId: null },
     gameRecords: { memory: {}, snake: {}, minesweeper: {} },
   })
   usePomodoroStore.getState().resetAll()
@@ -50,7 +50,7 @@ describe('usePomodoroEngine', () => {
     act(() => usePomodoroStore.getState().pause())
     act(() => {
       useStore.setState({
-        settings: { theme: 'system', pomodoroWorkMinutes: 30, pomodoroShortBreakMinutes: 5, pomodoroLongBreakMinutes: 15 },
+        settings: { theme: 'system', pomodoroWorkMinutes: 30, pomodoroShortBreakMinutes: 5, pomodoroLongBreakMinutes: 15, activeModeId: null },
       })
     })
     expect(usePomodoroStore.getState().secondsLeft).toBe(30 * 60)
@@ -62,7 +62,7 @@ describe('usePomodoroEngine', () => {
     act(() => vi.advanceTimersByTime(1000))
     act(() => {
       useStore.setState({
-        settings: { theme: 'system', pomodoroWorkMinutes: 30, pomodoroShortBreakMinutes: 5, pomodoroLongBreakMinutes: 15 },
+        settings: { theme: 'system', pomodoroWorkMinutes: 30, pomodoroShortBreakMinutes: 5, pomodoroLongBreakMinutes: 15, activeModeId: null },
       })
     })
     expect(usePomodoroStore.getState().secondsLeft).toBe(25 * 60 - 1)

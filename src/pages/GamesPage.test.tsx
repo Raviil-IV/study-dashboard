@@ -12,7 +12,7 @@ beforeEach(() => {
     deadlines: [],
     notes: [],
     focusSessions: [],
-    settings: { theme: 'system', pomodoroWorkMinutes: 25, pomodoroShortBreakMinutes: 5, pomodoroLongBreakMinutes: 15 },
+    settings: { theme: 'system', pomodoroWorkMinutes: 25, pomodoroShortBreakMinutes: 5, pomodoroLongBreakMinutes: 15, activeModeId: null },
     gameRecords: {
       memory: { easy: 12, hard: 20 },
       snake: { medium: 15 },

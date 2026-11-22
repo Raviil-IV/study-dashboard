@@ -8,7 +8,8 @@ const sample: ServerState = {
   deadlines: [],
   notes: [],
   focusSessions: [],
-  settings: { theme: 'dark', pomodoroWorkMinutes: 25, pomodoroShortBreakMinutes: 5, pomodoroLongBreakMinutes: 15 },
+  settings: { theme: 'dark', pomodoroWorkMinutes: 25, pomodoroShortBreakMinutes: 5, pomodoroLongBreakMinutes: 15, activeModeId: null },
+  modes: [],
   gameRecords: { memory: {}, snake: {}, minesweeper: {} },
 }
 

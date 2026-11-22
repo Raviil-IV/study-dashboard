@@ -54,9 +54,9 @@ describe('date utils', () => {
 
   it('nextLesson returns soonest upcoming lesson by weekday+time', () => {
     const lessons = [
-      { id: '1', title: 'Math', weekday: 4, startTime: '10:00', endTime: '11:00' },
-      { id: '2', title: 'Physics', weekday: 4, startTime: '14:00', endTime: '15:00' },
-      { id: '3', title: 'English', weekday: 5, startTime: '09:00', endTime: '10:00' },
+      { id: '1', modeId: 'm1', title: 'Math', weekday: 4, startTime: '10:00', endTime: '11:00' },
+      { id: '2', modeId: 'm1', title: 'Physics', weekday: 4, startTime: '14:00', endTime: '15:00' },
+      { id: '3', modeId: 'm1', title: 'English', weekday: 5, startTime: '09:00', endTime: '10:00' },
     ] as Lesson[]
     const next = nextLesson(lessons)
     expect(next?.id).toBe('2')
@@ -71,8 +71,8 @@ describe('date utils', () => {
 
   it('nextLesson skips past one-off lessons and orders by date', () => {
     const lessons = [
-      { id: '1', type: 'once', title: 'Старое', weekday: 4, startTime: '09:00', endTime: '10:00', date: '2026-08-05' },
-      { id: '2', type: 'once', title: 'Завтра', weekday: 5, startTime: '10:00', endTime: '11:00', date: '2026-08-07' },
+      { id: '1', modeId: 'm1', type: 'once', title: 'Старое', weekday: 4, startTime: '09:00', endTime: '10:00', date: '2026-08-05' },
+      { id: '2', modeId: 'm1', type: 'once', title: 'Завтра', weekday: 5, startTime: '10:00', endTime: '11:00', date: '2026-08-07' },
     ] as Lesson[]
     const next = nextLesson(lessons)
     expect(next?.id).toBe('2')
@@ -115,8 +115,8 @@ describe('date utils', () => {
 
   it('nextLesson keeps today’s all-day event as the nearest one', () => {
     const lessons = [
-      { id: 'a', title: 'Конференция', weekday: 4, startTime: '00:00', endTime: '23:59', allDay: true },
-      { id: 'b', title: 'Физика', weekday: 4, startTime: '14:00', endTime: '15:00' },
+      { id: 'a', modeId: 'm1', title: 'Конференция', weekday: 4, startTime: '00:00', endTime: '23:59', allDay: true },
+      { id: 'b', modeId: 'm1', title: 'Физика', weekday: 4, startTime: '14:00', endTime: '15:00' },
     ] as Lesson[]
     expect(nextLesson(lessons)?.id).toBe('a')
   })

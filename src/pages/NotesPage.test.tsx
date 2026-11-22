@@ -20,7 +20,7 @@ const base = {
   tasks: [],
   deadlines: [],
   focusSessions: [],
-  settings: { theme: 'system' as const, pomodoroWorkMinutes: 25, pomodoroShortBreakMinutes: 5, pomodoroLongBreakMinutes: 15 },
+  settings: { theme: 'system' as const, pomodoroWorkMinutes: 25, pomodoroShortBreakMinutes: 5, pomodoroLongBreakMinutes: 15, activeModeId: null },
 }
 
 function renderPage() {

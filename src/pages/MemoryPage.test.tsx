@@ -17,7 +17,7 @@ const RESET_STATE = {
   deadlines: [],
   notes: [],
   focusSessions: [],
-  settings: { theme: 'system' as const, pomodoroWorkMinutes: 25, pomodoroShortBreakMinutes: 5, pomodoroLongBreakMinutes: 15 },
+  settings: { theme: 'system' as const, pomodoroWorkMinutes: 25, pomodoroShortBreakMinutes: 5, pomodoroLongBreakMinutes: 15, activeModeId: null },
   gameRecords: EMPTY_GAME_RECORDS,
 }
 

@@ -6,6 +6,7 @@ import type { Lesson } from '../../types'
 const imported: Lesson[] = [
   {
     id: '1',
+    modeId: 'm1',
     type: 'once',
     title: 'СДО пара',
     weekday: 4,
@@ -17,7 +18,7 @@ const imported: Lesson[] = [
   },
 ]
 const manual: Lesson[] = [
-  { id: '2', type: 'once', title: 'Своя пара', weekday: 4, startTime: '15:00', endTime: '16:00', date: '2026-08-06', color: 'blue' },
+  { id: '2', modeId: 'm1', type: 'once', title: 'Своя пара', weekday: 4, startTime: '15:00', endTime: '16:00', date: '2026-08-06', color: 'blue' },
 ]
 
 beforeEach(() => {

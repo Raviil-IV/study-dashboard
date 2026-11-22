@@ -45,7 +45,7 @@ vi.mock('../lib/toast', () => ({
 const mockedGet = vi.mocked(api.get)
 const mockedPost = vi.mocked(api.post)
 
-const SETTINGS_50: Settings = { theme: 'dark', pomodoroWorkMinutes: 50, pomodoroShortBreakMinutes: 5, pomodoroLongBreakMinutes: 15 }
+const SETTINGS_50: Settings = { theme: 'dark', pomodoroWorkMinutes: 50, pomodoroShortBreakMinutes: 5, pomodoroLongBreakMinutes: 15, activeModeId: null }
 
 beforeEach(() => {
   useAuth.setState({ user: null, status: 'loading' })

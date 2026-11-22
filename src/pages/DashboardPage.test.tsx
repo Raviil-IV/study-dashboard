@@ -24,7 +24,7 @@ beforeEach(() => {
     deadlines: [{ id: '1', title: 'Экзамен по физике', type: 'exam', subject: 'Физика', date: iso(2), createdAt: new Date().toISOString() }],
     notes: [],
     focusSessions: [],
-    settings: { theme: 'system', pomodoroWorkMinutes: 25, pomodoroShortBreakMinutes: 5, pomodoroLongBreakMinutes: 15 },
+    settings: { theme: 'system', pomodoroWorkMinutes: 25, pomodoroShortBreakMinutes: 5, pomodoroLongBreakMinutes: 15, activeModeId: null },
   })
 })
 
@@ -51,9 +51,9 @@ describe('DashboardPage', () => {
     const now = new Date()
     useStore.setState({
       lessons: [
-        { id: 't1', type: 'once', weekday: now.getDay(), startTime: '09:00', endTime: '10:30', date: toISODate(now), title: 'Сегодняшняя пара' },
-        { id: 't2', type: 'once', weekday: now.getDay(), startTime: '09:00', endTime: '10:30', date: iso(7), title: 'Пара через неделю' },
-        { id: 't3', type: 'weekly', weekday: now.getDay(), startTime: '11:00', endTime: '12:30', title: 'Регулярная пара' },
+        { id: 't1', modeId: 'm1', type: 'once', weekday: now.getDay(), startTime: '09:00', endTime: '10:30', date: toISODate(now), title: 'Сегодняшняя пара' },
+        { id: 't2', modeId: 'm1', type: 'once', weekday: now.getDay(), startTime: '09:00', endTime: '10:30', date: iso(7), title: 'Пара через неделю' },
+        { id: 't3', modeId: 'm1', type: 'weekly', weekday: now.getDay(), startTime: '11:00', endTime: '12:30', title: 'Регулярная пара' },
       ],
     })
 
@@ -74,6 +74,7 @@ describe('DashboardPage', () => {
       lessons: [
         {
           id: 'i1',
+          modeId: 'm1',
           type: 'once',
           weekday: now.getDay(),
           startTime: '09:00',
@@ -85,6 +86,7 @@ describe('DashboardPage', () => {
         },
         {
           id: 'i2',
+          modeId: 'm1',
           type: 'once',
           weekday: now.getDay(),
           startTime: '11:00',
@@ -117,6 +119,7 @@ describe('DashboardPage', () => {
       lessons: [
         {
           id: 'a1',
+          modeId: 'm1',
           type: 'once',
           weekday: now.getDay(),
           startTime: '00:00',

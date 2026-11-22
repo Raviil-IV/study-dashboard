@@ -5,6 +5,7 @@ import type { Lesson } from '../../types'
 
 const imported: Lesson = {
   id: '1',
+  modeId: 'm1',
   type: 'once',
   title: 'Пара из РАНХиГС',
   weekday: 4,

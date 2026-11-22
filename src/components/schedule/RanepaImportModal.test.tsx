@@ -29,7 +29,7 @@ function renderModal(existing: RanepaImportStatus | null = null) {
 
 describe('RanepaImportModal', () => {
   it('shows the url input and prefills it from an existing import', async () => {
-    renderModal({ url: URL_RANEPA, groupName: 'БИ-4-26-02', syncedAt: '2026-09-01T00:00:00.000Z', groups: [] })
+    renderModal({ url: URL_RANEPA, modeId: 'm1', groupName: 'БИ-4-26-02', syncedAt: '2026-09-01T00:00:00.000Z', groups: [] })
 
     expect(screen.getByLabelText(/ссылка/i)).toHaveValue(URL_RANEPA)
   })
@@ -81,7 +81,7 @@ describe('RanepaImportModal', () => {
   it('labels the confirm button «Обновить» when an import already exists', async () => {
     postMock.mockResolvedValue({ groupName: 'БИ-4-26-02', count: 1, firstDate: '2026-09-04', lastDate: '2026-09-04', lessons: [] })
     const user = userEvent.setup()
-    renderModal({ url: URL_RANEPA, groupName: 'БИ-4-26-02', syncedAt: '2026-09-01T00:00:00.000Z', groups: [] })
+    renderModal({ url: URL_RANEPA, modeId: 'm1', groupName: 'БИ-4-26-02', syncedAt: '2026-09-01T00:00:00.000Z', groups: [] })
 
     await user.click(screen.getByRole('button', { name: 'Загрузить' }))
 
@@ -243,7 +243,7 @@ describe('RanepaImportModal', () => {
   it('warns that the current import will be replaced when loading a different url', async () => {
     postMock.mockResolvedValue({ groupName: 'БИ-4-26-02', count: 1, lessons: [], invalid: [], groups: [] })
     const user = userEvent.setup()
-    renderModal({ url: 'https://spb.ranepa.ru/raspisanie/bi-4-24-02-semestr/', groupName: 'БИ-4-26-02', syncedAt: '2026-09-01T00:00:00.000Z', groups: [] })
+    renderModal({ url: 'https://spb.ranepa.ru/raspisanie/bi-4-24-02-semestr/', modeId: 'm1', groupName: 'БИ-4-26-02', syncedAt: '2026-09-01T00:00:00.000Z', groups: [] })
 
     await user.clear(screen.getByLabelText(/ссылка/i))
     await user.type(screen.getByLabelText(/ссылка/i), 'https://spb.ranepa.ru/raspisanie/bi-3-24-03-04-semestr/')

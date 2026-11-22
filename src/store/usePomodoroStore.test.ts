@@ -22,7 +22,7 @@ beforeEach(() => {
     deadlines: [],
     notes: [],
     focusSessions: [],
-    settings: { theme: 'system', pomodoroWorkMinutes: 25, pomodoroShortBreakMinutes: 5, pomodoroLongBreakMinutes: 15 },
+    settings: { theme: 'system', pomodoroWorkMinutes: 25, pomodoroShortBreakMinutes: 5, pomodoroLongBreakMinutes: 15, activeModeId: null },
     gameRecords: { memory: {}, snake: {}, minesweeper: {} },
   })
   usePomodoroStore.getState().resetAll()
@@ -100,7 +100,7 @@ describe('usePomodoroStore', () => {
   it('syncDurations updates a paused timer when settings change', () => {
     usePomodoroStore.getState().reset()
     useStore.setState({
-      settings: { theme: 'system', pomodoroWorkMinutes: 30, pomodoroShortBreakMinutes: 5, pomodoroLongBreakMinutes: 15 },
+      settings: { theme: 'system', pomodoroWorkMinutes: 30, pomodoroShortBreakMinutes: 5, pomodoroLongBreakMinutes: 15, activeModeId: null },
     })
     usePomodoroStore.getState().syncDurations()
     expect(usePomodoroStore.getState().secondsLeft).toBe(30 * 60)

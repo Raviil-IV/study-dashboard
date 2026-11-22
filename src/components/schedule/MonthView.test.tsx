@@ -6,18 +6,19 @@ import type { Lesson } from '../../types'
 import { toISODate } from '../../lib/date'
 
 const weekdayLessons: Lesson[] = [
-  { id: '1', type: 'weekly', title: 'Математика', weekday: 4, startTime: '09:00', endTime: '10:30', color: 'blue' },
+  { id: '1', modeId: 'm1', type: 'weekly', title: 'Математика', weekday: 4, startTime: '09:00', endTime: '10:30', color: 'blue' },
 ]
 const onceLesson: Lesson[] = [
-  { id: '2', type: 'once', title: 'Семинар', weekday: 5, startTime: '13:00', endTime: '14:00', date: '2026-08-07' },
+  { id: '2', modeId: 'm1', type: 'once', title: 'Семинар', weekday: 5, startTime: '13:00', endTime: '14:00', date: '2026-08-07' },
 ]
 const coloredOnceLessons: Lesson[] = [
-  { id: '3', type: 'once', title: 'Синяя пара', weekday: 4, startTime: '09:00', endTime: '10:00', date: '2026-08-06', color: 'blue' },
-  { id: '4', type: 'once', title: 'Зелёная пара', weekday: 4, startTime: '11:00', endTime: '12:00', date: '2026-08-06', color: 'green' },
+  { id: '3', modeId: 'm1', type: 'once', title: 'Синяя пара', weekday: 4, startTime: '09:00', endTime: '10:00', date: '2026-08-06', color: 'blue' },
+  { id: '4', modeId: 'm1', type: 'once', title: 'Зелёная пара', weekday: 4, startTime: '11:00', endTime: '12:00', date: '2026-08-06', color: 'green' },
 ]
 const importedOnceLesson: Lesson[] = [
   {
     id: '9',
+    modeId: 'm1',
     type: 'once',
     title: 'СДО пара',
     weekday: 4,
@@ -31,6 +32,7 @@ const importedOnceLesson: Lesson[] = [
 // Five one-off lessons on a single date (2026-08-06, Thursday) — used to test the per-cell limit.
 const fiveOnceInOneDay: Lesson[] = Array.from({ length: 5 }, (_, i) => ({
   id: String(i + 1),
+  modeId: 'm1',
   type: 'once' as const,
   title: `Занятие ${i + 1}`,
   weekday: 4,
@@ -87,7 +89,7 @@ describe('MonthView', () => {
 
   it('omits the time for an all-day event', () => {
     const allDay: Lesson[] = [
-      { id: '10', type: 'once', title: 'Конференция', weekday: 4, startTime: '00:00', endTime: '23:59', date: '2026-08-06', allDay: true },
+      { id: '10', modeId: 'm1', type: 'once', title: 'Конференция', weekday: 4, startTime: '00:00', endTime: '23:59', date: '2026-08-06', allDay: true },
     ]
     renderView(allDay)
     expect(screen.getByText('Конференция')).toBeInTheDocument()

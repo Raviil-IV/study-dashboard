@@ -54,6 +54,7 @@ export const DEFAULT_SETTINGS: Settings = {
   pomodoroWorkMinutes: 25,
   pomodoroShortBreakMinutes: 5,
   pomodoroLongBreakMinutes: 15,
+  activeModeId: null,
 }
 
 // These bounds mirror `settingsSchema` on the server (backend/src/lib/validation.ts).

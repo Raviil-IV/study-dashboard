@@ -129,7 +129,8 @@ describe('useStore', () => {
       deadlines: [],
       notes: [],
       focusSessions: [],
-      settings: { theme: 'dark', pomodoroWorkMinutes: 50, pomodoroShortBreakMinutes: 10, pomodoroLongBreakMinutes: 20 },
+      settings: { theme: 'dark', pomodoroWorkMinutes: 50, pomodoroShortBreakMinutes: 10, pomodoroLongBreakMinutes: 20, activeModeId: null },
+      modes: [],
       gameRecords: { memory: {}, snake: { easy: 5 }, minesweeper: {} },
     })
     expect(useStore.getState().tasks[0].title).toBe('Из сервера')
@@ -205,6 +206,7 @@ describe('useStore', () => {
   it('adopts the server id for an optimistically added lesson', async () => {
     const created: Lesson = {
       id: '0f5c9c1e-6a3b-4b0a-8c7d-2f9e1a4b6c8d',
+      modeId: 'm1',
       title: 'Матанализ',
       type: 'weekly',
       weekday: 1,
@@ -213,7 +215,7 @@ describe('useStore', () => {
     }
     postMock.mockResolvedValue(created)
 
-    useStore.getState().addLesson({ title: 'Матанализ', type: 'weekly', weekday: 1, startTime: '09:00', endTime: '10:30' })
+    useStore.getState().addLesson({ title: 'Матанализ', type: 'weekly', weekday: 1, startTime: '09:00', endTime: '10:30', modeId: 'm1' })
     const tempId = useStore.getState().lessons[0].id
     expect(tempId).not.toBe(created.id)
 
