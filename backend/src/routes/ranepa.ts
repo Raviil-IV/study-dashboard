@@ -134,9 +134,13 @@ ranepaRouter.post('/import', async (req, res, next) => {
     const selected = groups && groups.length > 0 ? new Set(groups) : null
 
     const created = await db.transaction(async (tx) => {
-      // Один импорт на пользователя: любой новый импорт заменяет всё ранее импортированное
-      await tx.delete(lessons).where(and(eq(lessons.userId, userId), isNotNull(lessons.sourceUrl)))
-      await tx.delete(ranepaImports).where(eq(ranepaImports.userId, userId))
+      // Один импорт на режим: новый импорт заменяет только расписание этого режима
+      await tx
+        .delete(lessons)
+        .where(and(eq(lessons.userId, userId), eq(lessons.modeId, modeId), isNotNull(lessons.sourceUrl)))
+      await tx
+        .delete(ranepaImports)
+        .where(and(eq(ranepaImports.userId, userId), eq(ranepaImports.modeId, modeId)))
 
       const fixedDates = new Map((fixes ?? []).map((f) => [f.index, f.date]))
       const rows = [
@@ -182,11 +186,16 @@ ranepaRouter.post('/import', async (req, res, next) => {
 
 ranepaRouter.delete('/import', async (req, res, next) => {
   try {
-    log.info({ userId: req.userId }, 'ranepa import removed')
-    const userId = req.userId
+    const { modeId } = z.object({ modeId: z.string().uuid() }).parse(req.query)
+    if (!(await ownMode(req.userId, modeId))) throw new HttpError(404, 'NOT_FOUND', 'Режим не найден')
+    log.info({ userId: req.userId, modeId }, 'ranepa import removed')
     await db.transaction(async (tx) => {
-      await tx.delete(lessons).where(and(eq(lessons.userId, userId), isNotNull(lessons.sourceUrl)))
-      await tx.delete(ranepaImports).where(eq(ranepaImports.userId, userId))
+      await tx
+        .delete(lessons)
+        .where(and(eq(lessons.userId, req.userId), eq(lessons.modeId, modeId), isNotNull(lessons.sourceUrl)))
+      await tx
+        .delete(ranepaImports)
+        .where(and(eq(ranepaImports.userId, req.userId), eq(ranepaImports.modeId, modeId)))
     })
     res.status(204).end()
   } catch (err) {
@@ -198,7 +207,13 @@ ranepaRouter.get('/status', async (req, res, next) => {
   try {
     const rows = await db.select().from(ranepaImports).where(eq(ranepaImports.userId, req.userId))
     res.json({
-      imports: rows.map((r) => ({ url: r.url, groupName: r.groupName, syncedAt: r.syncedAt, groups: r.groups })),
+      imports: rows.map((r) => ({
+        modeId: r.modeId,
+        url: r.url,
+        groupName: r.groupName,
+        syncedAt: r.syncedAt,
+        groups: r.groups,
+      })),
     })
   } catch (err) {
     next(err)

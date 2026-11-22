@@ -296,7 +296,8 @@ describe('ranepa import', () => {
       endTime: '10:30',
     })
 
-    const res = await agent.delete('/api/ranepa/import')
+    const modeId = (await agent.get('/api/state')).body.modes[0].id
+    const res = await agent.delete(`/api/ranepa/import?modeId=${modeId}`)
 
     expect(res.status).toBe(204)
 
@@ -312,5 +313,79 @@ describe('ranepa import', () => {
     const anon = createAgent()
     const res = await anon.delete('/api/ranepa/import')
     expect(res.status).toBe(401)
+  })
+
+  it('status includes the mode id', async () => {
+    vi.mocked(fetchSchedulePage).mockResolvedValue(htmlA)
+    const modeId = (await agent.get('/api/state')).body.modes[0].id
+    await agent.post('/api/ranepa/import').send({ url: URL_A, modeId })
+    const status = await agent.get('/api/ranepa/status')
+    expect(status.body.imports[0].modeId).toBe(modeId)
+  })
+
+  it('imports two sources into two modes independently', async () => {
+    const defaultModeId = (await agent.get('/api/state')).body.modes[0].id
+    const second = await agent.post('/api/modes').send({ name: 'Вторая учёба' })
+    const secondModeId = second.body.id
+
+    vi.mocked(fetchSchedulePage).mockResolvedValue(htmlA)
+    await agent.post('/api/ranepa/import').send({ url: URL_A, modeId: defaultModeId })
+    vi.mocked(fetchSchedulePage).mockResolvedValue(htmlB)
+    await agent.post('/api/ranepa/import').send({ url: URL_A, modeId: secondModeId })
+
+    const state = await agent.get('/api/state')
+    const inDefault = state.body.lessons.filter((l: { modeId: string }) => l.modeId === defaultModeId)
+    const inSecond = state.body.lessons.filter((l: { modeId: string }) => l.modeId === secondModeId)
+    expect(inDefault).toHaveLength(2)
+    expect(inSecond).toHaveLength(1)
+  })
+
+  it('re-importing in one mode keeps the other mode intact', async () => {
+    const defaultModeId = (await agent.get('/api/state')).body.modes[0].id
+    const secondModeId = (await agent.post('/api/modes').send({ name: 'Вторая учёба 2' })).body.id
+
+    vi.mocked(fetchSchedulePage).mockResolvedValue(htmlA)
+    await agent.post('/api/ranepa/import').send({ url: URL_A, modeId: defaultModeId })
+    await agent.post('/api/ranepa/import').send({ url: URL_A, modeId: secondModeId })
+    vi.mocked(fetchSchedulePage).mockResolvedValue(htmlB)
+    await agent.post('/api/ranepa/import').send({ url: URL_A, modeId: secondModeId })
+
+    const state = await agent.get('/api/state')
+    expect(state.body.lessons.filter((l: { modeId: string }) => l.modeId === defaultModeId)).toHaveLength(2)
+    expect(state.body.lessons.filter((l: { modeId: string }) => l.modeId === secondModeId)).toHaveLength(1)
+  })
+
+  it('deletes the import of one mode only', async () => {
+    const defaultModeId = (await agent.get('/api/state')).body.modes[0].id
+    const secondModeId = (await agent.post('/api/modes').send({ name: 'Вторая учёба 3' })).body.id
+
+    vi.mocked(fetchSchedulePage).mockResolvedValue(htmlA)
+    await agent.post('/api/ranepa/import').send({ url: URL_A, modeId: defaultModeId })
+    await agent.post('/api/ranepa/import').send({ url: URL_A, modeId: secondModeId })
+
+    const res = await agent.delete(`/api/ranepa/import?modeId=${secondModeId}`)
+    expect(res.status).toBe(204)
+
+    const state = await agent.get('/api/state')
+    expect(state.body.lessons.filter((l: { modeId: string }) => l.modeId === secondModeId)).toHaveLength(0)
+    expect(state.body.lessons.filter((l: { modeId: string }) => l.modeId === defaultModeId)).toHaveLength(2)
+
+    const status = await agent.get('/api/ranepa/status')
+    expect(status.body.imports.map((i: { modeId: string }) => i.modeId)).toEqual([defaultModeId])
+  })
+
+  it('rejects a foreign mode with 404', async () => {
+    const owner = createAgent()
+    await signUp(owner, 'ranepa-owner')
+    const foreignModeId = (await owner.get('/api/state')).body.modes[0].id
+
+    vi.mocked(fetchSchedulePage).mockResolvedValue(htmlA)
+    const res = await agent.post('/api/ranepa/import').send({ url: URL_A, modeId: foreignModeId })
+    expect(res.status).toBe(404)
+  })
+
+  it('requires modeId when deleting an import', async () => {
+    const res = await agent.delete('/api/ranepa/import')
+    expect(res.status).toBe(400)
   })
 })
