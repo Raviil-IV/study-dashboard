@@ -174,6 +174,24 @@ describe('useStore', () => {
     expect(useStore.getState().lessons.map((l) => l.id).sort()).toEqual(['imp2', 'imp3'])
   })
 
+  it('applyRanepaImport replaces every imported lesson of the mode when the url changes', () => {
+    const urlA = 'https://spb.ranepa.ru/raspisanie/bi-4-24-02-semestr/'
+    const urlB = 'https://spb.ranepa.ru/raspisanie/bi-4-24-03-04-semestr/'
+    useStore.setState({
+      lessons: [
+        { id: 'old', modeId: 'm1', title: 'Старое расписание', type: 'once', weekday: 5, startTime: '18:30', endTime: '19:50', date: '2026-09-04', sourceUrl: urlA },
+        { id: 'other', modeId: 'm2', title: 'Импорт другого режима', type: 'once', weekday: 5, startTime: '18:30', endTime: '19:50', date: '2026-09-04', sourceUrl: urlB },
+        { id: 'manual', modeId: 'm1', title: 'Ручное событие', type: 'weekly', weekday: 1, startTime: '09:00', endTime: '10:30' },
+      ],
+    })
+
+    useStore.getState().applyRanepaImport(urlB, 'm1', [
+      { id: 'new', modeId: 'm1', title: 'Новое расписание', type: 'once', weekday: 5, startTime: '18:30', endTime: '19:50', date: '2026-09-04', sourceUrl: urlB },
+    ])
+
+    expect(useStore.getState().lessons.map((l) => l.id).sort()).toEqual(['manual', 'new', 'other'])
+  })
+
   it('removeRanepaImports removes only the given mode and calls the server', () => {
     deleteMock.mockResolvedValue(undefined)
     useStore.setState({

@@ -118,7 +118,7 @@ export const useStore = create<StoreState>((set, get) => ({
 
   applyRanepaImport: (url, modeId, imported) => {
     set((s) => ({
-      lessons: [...s.lessons.filter((l) => !(l.sourceUrl === url && l.modeId === modeId)), ...imported],
+      lessons: [...s.lessons.filter((l) => !(l.sourceUrl && l.modeId === modeId)), ...imported],
     }))
     log.info('ranepa import applied', { url, modeId, count: imported.length })
   },
