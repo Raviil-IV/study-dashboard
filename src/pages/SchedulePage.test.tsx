@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
-import { render, screen, fireEvent, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import SchedulePage from './SchedulePage'
@@ -238,9 +238,9 @@ describe('SchedulePage', () => {
     })
     renderPage()
 
-    await vi.waitFor(() => expect(api.post).toHaveBeenCalledWith('/ranepa/import', { url: URL_RANEPA, modeId: 'm1' }))
+    await waitFor(() => expect(showToastMock).toHaveBeenCalledWith('Расписание обновлено: 1 занятие'))
+    expect(api.post).toHaveBeenCalledWith('/ranepa/import', { url: URL_RANEPA, modeId: 'm1' })
     expect(useStore.getState().lessons.some((l) => l.title === 'Свежая пара')).toBe(true)
-    expect(showToastMock).toHaveBeenCalledWith('Расписание обновлено: 1 занятие')
   })
 
   it('does not refresh fresh imports when the page opens', async () => {
@@ -250,7 +250,8 @@ describe('SchedulePage', () => {
     })
     renderPage()
 
-    await vi.waitFor(() => expect(api.get).toHaveBeenCalledWith('/ranepa/status'))
+    expect(await screen.findByRole('button', { name: 'Обновить из РАНХиГС' })).toBeInTheDocument()
+    expect(api.get).toHaveBeenCalledWith('/ranepa/status')
     expect(api.post).not.toHaveBeenCalled()
   })
 
@@ -262,19 +263,21 @@ describe('SchedulePage', () => {
     vi.mocked(api.post).mockResolvedValue({ groupName: 'БИ-3-24-03-04', count: 1, lessons: [] })
     renderPage()
 
-    await vi.waitFor(() => expect(api.post).toHaveBeenCalledWith('/ranepa/import', {
+    await waitFor(() => expect(showToastMock).toHaveBeenCalledWith('Расписание обновлено: 1 занятие'))
+    expect(api.post).toHaveBeenCalledWith('/ranepa/import', {
       url: URL_RANEPA,
       modeId: 'm1',
       groups: ['БИ-3-24-04'],
-    }))
+    })
   })
 
   it('shows the delete-import button only when an import exists', async () => {
     vi.clearAllMocks()
     vi.mocked(api.get).mockResolvedValue({ imports: [] })
     renderPage()
-    await vi.waitFor(() => expect(api.get).toHaveBeenCalledWith('/ranepa/status'))
+    await act(async () => {})
 
+    expect(api.get).toHaveBeenCalledWith('/ranepa/status')
     expect(screen.queryByRole('button', { name: 'Удалить импорт' })).not.toBeInTheDocument()
   })
 
@@ -370,7 +373,8 @@ describe('SchedulePage', () => {
     })
     useStore.setState({ modes: [MODE, { id: 'm2', name: 'Учёба', createdAt: '2026-01-02T00:00:00.000Z' }] })
     renderPage()
-    await vi.waitFor(() => expect(api.get).toHaveBeenCalledWith('/ranepa/status'))
+    await act(async () => {})
+    expect(api.get).toHaveBeenCalledWith('/ranepa/status')
     expect(screen.getByRole('button', { name: 'Импорт из РАНХиГС' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Обновить из РАНХиГС' })).not.toBeInTheDocument()
   })
@@ -390,7 +394,8 @@ describe('SchedulePage', () => {
     })
     renderPage()
 
-    await vi.waitFor(() => expect(api.post).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(showToastMock).toHaveBeenCalledWith('Расписание обновлено: 2 занятия'))
+    expect(api.post).toHaveBeenCalledTimes(2)
     expect(api.post).toHaveBeenCalledWith('/ranepa/import', { url: URL_RANEPA, modeId: 'm1' })
     expect(api.post).toHaveBeenCalledWith('/ranepa/import', { url: URL_RANEPA, modeId: 'm2' })
   })
