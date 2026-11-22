@@ -106,6 +106,15 @@ export const gameRecordSchema = z.object({
   value: z.number().int().min(0),
 })
 
+export const modeSchema = z.object({
+  id: z.string().uuid().optional(),
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Введите название режима')
+    .max(40, 'Название не длиннее 40 символов'),
+})
+
 export const roleParamSchema = z.object({
   role: z.enum(['user', 'admin']),
 })
