@@ -57,6 +57,13 @@
       "when": 1792923879328,
       "tag": "0007_brave_luminals",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795361359564,
+      "tag": "0008_schedule_modes",
+      "breakpoints": true
     }
   ]
 }

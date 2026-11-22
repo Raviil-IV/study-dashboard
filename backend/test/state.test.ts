@@ -18,6 +18,9 @@ describe('state snapshot', () => {
     expect(res.body.lessons).toEqual([])
     expect(res.body.tasks).toEqual([])
     expect(res.body.settings.theme).toBe('system')
+    expect(res.body.modes).toHaveLength(1)
+    expect(res.body.modes[0].name).toBe('Основной')
+    expect(res.body.settings.activeModeId).toBeNull()
     expect(res.body.gameRecords).toEqual({ memory: {}, snake: {}, minesweeper: {} })
   })
 

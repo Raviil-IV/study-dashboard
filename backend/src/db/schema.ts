@@ -23,11 +23,23 @@ export const users = pgTable('users', {
   createdAt: timestamp('created_at', { mode: 'string', withTimezone: true }).notNull().defaultNow(),
 })
 
+export const modes = pgTable(
+  'modes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('modes_user_idx').on(t.userId), uniqueIndex('modes_user_name_idx').on(t.userId, t.name)],
+)
+
 export const lessons = pgTable(
   'lessons',
   {
     id: uuid('id').primaryKey().defaultRandom(),
     userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    modeId: uuid('mode_id').notNull().references(() => modes.id, { onDelete: 'cascade' }),
     title: text('title').notNull(),
     type: text('type', { enum: ['weekly', 'once'] }).notNull(),
     weekday: smallint('weekday').notNull(),
@@ -40,7 +52,7 @@ export const lessons = pgTable(
     sourceUrl: text('source_url'),
     allDay: boolean('all_day').notNull().default(false),
   },
-  (t) => [index('lessons_user_idx').on(t.userId)],
+  (t) => [index('lessons_user_idx').on(t.userId), index('lessons_mode_idx').on(t.modeId)],
 )
 
 export const tasks = pgTable(
@@ -108,6 +120,7 @@ export const focusSessions = pgTable(
 
 export const settings = pgTable('settings', {
   userId: uuid('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
+  activeModeId: uuid('active_mode_id').references(() => modes.id, { onDelete: 'set null' }),
   theme: text('theme', { enum: ['light', 'dark', 'system'] }).notNull().default('system'),
   pomodoroWorkMinutes: smallint('pomodoro_work_minutes').notNull().default(25),
   pomodoroShortBreakMinutes: smallint('pomodoro_short_break_minutes').notNull().default(5),
@@ -140,10 +153,11 @@ export const ranepaImports = pgTable(
   'ranepa_imports',
   {
     userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    modeId: uuid('mode_id').notNull().references(() => modes.id, { onDelete: 'cascade' }),
     url: text('url').notNull(),
     groupName: text('group_name'),
     syncedAt: timestamp('synced_at', { mode: 'string', withTimezone: true }).notNull().defaultNow(),
     groups: jsonb('groups').$type<string[]>().notNull().default([]),
   },
-  (t) => [primaryKey({ columns: [t.userId, t.url] })],
+  (t) => [primaryKey({ columns: [t.userId, t.modeId, t.url] })],
 )

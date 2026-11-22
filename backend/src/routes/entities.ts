@@ -21,9 +21,16 @@ function toPartial(schema: ZodTypeAny): ZodTypeAny {
   return (current as { partial: () => ZodTypeAny }).partial()
 }
 
+export type BeforeWrite = (
+  userId: string,
+  data: Record<string, unknown>,
+  operation: 'create' | 'patch',
+) => Promise<Record<string, unknown> | void> | Record<string, unknown> | void
+
 export interface EntityRouterOptions {
   // Поля, от которых зависят кросс-полевые правила схемы (.refine). Полная проверка объединённой записи запускается только если PATCH их трогает.
   crossFieldKeys?: readonly string[]
+  beforeWrite?: BeforeWrite
 }
 
 export function createEntityRouter(table: AnyPgTable, schema: ZodTypeAny, options: EntityRouterOptions = {}): Router {
@@ -42,7 +49,9 @@ body.id = crypto.randomUUID()
 }
 const parsed = schema.parse(body) as Record<string, unknown>
 
-      const [row] = await db.insert(table).values({ ...parsed, userId: req.userId }).returning()
+      const extra = options.beforeWrite ? await options.beforeWrite(req.userId, parsed, 'create') : undefined
+      const values = extra ? { ...parsed, ...extra } : parsed
+      const [row] = await db.insert(table).values({ ...values, userId: req.userId }).returning()
       log.info({ userId: req.userId }, 'created entity')
       res.status(201).json(row)
     } catch (err) {
@@ -61,19 +70,21 @@ const parsed = schema.parse(body) as Record<string, unknown>
         return
       }
       const parsed = toPartial(schema).parse(req.body) as Record<string, unknown>
+      const extra = options.beforeWrite ? await options.beforeWrite(req.userId, parsed, 'patch') : undefined
+      const patchData = extra ? { ...parsed, ...extra } : parsed
       // Записи, созданные мимо схемы (например, импорт РАНХиГС), могут нарушать кросс-полевые правила.
       // Поэтому полная проверка объединённой записи нужна только если PATCH трогает связанные поля.
       // NULL из БД считаем отсутствием значения, иначе опциональные поля не пройдут проверку.
-      const crossFieldTouched = (options.crossFieldKeys ?? []).some((key) => parsed[key] !== undefined)
+      const crossFieldTouched = (options.crossFieldKeys ?? []).some((key) => patchData[key] !== undefined)
       if (crossFieldTouched) {
         const merged = Object.fromEntries(
           Object.entries(existing).filter(([key, value]) => key !== ids.userId && value !== null),
         )
-        schema.parse({ ...merged, ...parsed })
+        schema.parse({ ...merged, ...patchData })
       }
       const [row] = await db
         .update(table)
-        .set(parsed)
+        .set(patchData)
         .where(and(eq(column(ids.id), req.params.id), eq(column(ids.userId), req.userId)))
         .returning()
       if (!row) {

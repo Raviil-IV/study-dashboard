@@ -8,6 +8,8 @@ import { createEntityRouter } from './routes/entities'
 import { deadlines, focusSessions, lessons, notes, tasks } from './db/schema'
 import { deadlineSchema, focusSessionSchema, lessonSchema, noteSchema, taskSchema } from './lib/validation'
 import { requireAuth } from './middleware/auth'
+import { HttpError } from './lib/errors'
+import { defaultModeId, ownMode } from './lib/modes'
 import { requestLogger } from './middleware/requestLogger'
 import { requireAdmin } from './middleware/admin'
 import { adminRouter } from './routes/admin'
@@ -25,7 +27,23 @@ app.use(requestLogger)
 
 app.use('/api/auth', authRouter)
 app.use('/api/state', requireAuth, stateRouter)
-app.use('/api/lessons', requireAuth, createEntityRouter(lessons, lessonSchema, { crossFieldKeys: ['startTime', 'endTime'] }))
+app.use(
+  '/api/lessons',
+  requireAuth,
+  createEntityRouter(lessons, lessonSchema, {
+    crossFieldKeys: ['startTime', 'endTime'],
+    beforeWrite: async (userId, data, operation) => {
+      if (data.modeId === undefined) {
+        if (operation !== 'create') return
+        const id = await defaultModeId(userId)
+        if (!id) throw new HttpError(400, 'INVALID_MODE', 'У пользователя нет режимов')
+        return { modeId: id }
+      }
+      const mode = await ownMode(userId, String(data.modeId))
+      if (!mode) throw new HttpError(400, 'INVALID_MODE', 'Режим не найден')
+    },
+  }),
+)
 app.use('/api/tasks', requireAuth, createEntityRouter(tasks, taskSchema))
 app.use('/api/deadlines', requireAuth, createEntityRouter(deadlines, deadlineSchema))
 app.use('/api/notes', requireAuth, createEntityRouter(notes, noteSchema))

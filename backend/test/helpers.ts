@@ -21,3 +21,8 @@ export async function signUp(
 export async function promoteToAdmin(login: string): Promise<void> {
   await db.update(users).set({ role: 'admin' }).where(eq(users.login, login))
 }
+
+export async function defaultModeOf(agent: ReturnType<typeof request.agent>): Promise<string> {
+  const res = await agent.get('/api/state')
+  return res.body.modes[0].id as string
+}

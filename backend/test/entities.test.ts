@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { app } from '../src/app'
 import { db } from '../src/db/client'
 import { lessons, tasks } from '../src/db/schema'
-import { createAgent, signUp } from './helpers'
+import { createAgent, defaultModeOf, signUp } from './helpers'
 
 const lessonPayload = (id: string) => ({
   id,
@@ -45,7 +45,7 @@ describe('entities CRUD', () => {
     const agent = createAgent()
     const { res: reg } = await signUp(agent, 'all-day-default')
     const id = randomUUID()
-    await db.insert(lessons).values({ ...lessonPayload(id), userId: reg.body.id })
+    await db.insert(lessons).values({ ...lessonPayload(id), userId: reg.body.id, modeId: await defaultModeOf(agent) })
     const [row] = await db.select().from(lessons).where(eq(lessons.id, id))
     expect(row.allDay).toBe(false)
   })
@@ -119,6 +119,7 @@ describe('entities CRUD', () => {
     await db.insert(lessons).values({
       id,
       userId: reg.body.id,
+      modeId: await defaultModeOf(agent),
       title: 'Импорт',
       type: 'weekly',
       weekday: 1,
@@ -257,5 +258,27 @@ describe('entities CRUD', () => {
     await signUp(intruder, 'task-intruder')
     const res = await intruder.patch(`/api/tasks/${id}`).send({ title: 'Взлом' })
     expect(res.status).toBe(404)
+  })
+
+  it('assigns the default mode when modeId is omitted', async () => {
+    const agent = createAgent()
+    await signUp(agent, 'lesson-default-mode')
+    const state = await agent.get('/api/state')
+    const defaultModeId = state.body.modes[0].id
+    const res = await agent.post('/api/lessons').send(lessonPayload(randomUUID()))
+    expect(res.status).toBe(201)
+    expect(res.body.modeId).toBe(defaultModeId)
+  })
+
+  it('rejects a foreign modeId with 400 INVALID_MODE', async () => {
+    const owner = createAgent()
+    await signUp(owner, 'mode-owner')
+    const ownerMode = (await owner.get('/api/state')).body.modes[0].id
+
+    const intruder = createAgent()
+    await signUp(intruder, 'mode-intruder')
+    const res = await intruder.post('/api/lessons').send({ ...lessonPayload(randomUUID()), modeId: ownerMode })
+    expect(res.status).toBe(400)
+    expect(res.body.error.code).toBe('INVALID_MODE')
   })
 })

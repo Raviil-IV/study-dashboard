@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from 'express'
 import { ZodError } from 'zod'
+import { HttpError } from '../lib/errors'
 import { logger } from '../lib/logger'
 
 const log = logger.child({ module: 'error' })
@@ -25,6 +26,10 @@ function findUniqueViolation(err: unknown): PgError | undefined {
 }
 
 export function errorHandler(err: unknown, _req: Request, res: Response, _next: NextFunction): void {
+  if (err instanceof HttpError) {
+    res.status(err.status).json({ error: { code: err.code, message: err.message } })
+    return
+  }
   if (err instanceof ZodError) {
     const message = err.issues[0]?.message ?? 'Некорректные данные'
     res.status(400).json({ error: { code: 'VALIDATION', message } })

@@ -3,4 +3,5 @@ export const DEFAULT_SETTINGS = {
   pomodoroWorkMinutes: 25,
   pomodoroShortBreakMinutes: 5,
   pomodoroLongBreakMinutes: 15,
+  activeModeId: null as string | null,
 }

@@ -33,6 +33,7 @@ export const loginSchema = z.object({
 export const lessonSchema = z
   .object({
     id: z.string().uuid().optional(),
+    modeId: z.string().uuid().optional(),
     title: z.string().trim().min(1, 'Укажите название занятия'),
     type: z.enum(['weekly', 'once']),
     weekday: z.number().int().min(0).max(6),

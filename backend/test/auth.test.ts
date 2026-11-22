@@ -190,4 +190,12 @@ describe('auth', () => {
     const rows = await db.select().from(visits).where(eq(visits.userId, res.body.id))
     expect(rows).toHaveLength(1)
   })
+
+  it('creates a default mode on registration', async () => {
+    const agent = createAgent()
+    await signUp(agent, 'default-mode')
+    const res = await agent.get('/api/state')
+    expect(res.body.modes).toHaveLength(1)
+    expect(res.body.modes[0].name).toBe('Основной')
+  })
 })

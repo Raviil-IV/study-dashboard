@@ -3,6 +3,8 @@ import { and, eq, isNotNull } from 'drizzle-orm'
 import { z } from 'zod'
 import { db } from '../db/client'
 import { lessons, ranepaImports } from '../db/schema'
+import { HttpError } from '../lib/errors'
+import { defaultModeId, ownMode } from '../lib/modes'
 import { parseScheduleHtml, colorForLocation, type InvalidLesson, type ParsedLesson } from '../lib/ranepa'
 import { fetchSchedulePage, isValidRanepaUrl } from '../lib/ranepaFetch'
 import { createLimiter } from '../lib/rateLimit'
@@ -30,6 +32,7 @@ const importSchema = z.object({
   url: urlSchema,
   fixes: z.array(fixSchema).max(100).optional(),
   groups: z.array(z.string().trim().min(1).max(100)).max(50).optional(),
+  modeId: z.string().uuid().optional(),
 })
 
 type ImportBody = z.infer<typeof importSchema>
@@ -49,12 +52,14 @@ function upstreamError(err: unknown) {
 
 function lessonRow(
   userId: string,
+  modeId: string,
   url: string,
   data: Pick<ParsedLesson, 'title' | 'weekday' | 'startTime' | 'endTime' | 'date' | 'location'> &
     Pick<InvalidLesson, 'type' | 'teacher'>,
 ) {
   return {
     userId,
+    modeId,
     title: data.title,
     type: 'once' as const,
     weekday: data.weekday,
@@ -103,8 +108,18 @@ ranepaRouter.post('/preview', async (req, res, next) => {
 
 ranepaRouter.post('/import', async (req, res, next) => {
   try {
-    const { url, fixes, groups } = importSchema.parse(req.body as ImportBody)
-    log.info({ userId: req.userId, url, fixes: fixes?.length ?? 0, groups: groups?.length ?? 0 }, 'ranepa import')
+    const { url, fixes, groups, modeId: requestedModeId } = importSchema.parse(req.body as ImportBody)
+    log.info({ userId: req.userId, url, modeId: requestedModeId }, 'ranepa import')
+
+    const userId = req.userId
+    let modeId = requestedModeId
+    if (modeId) {
+      if (!(await ownMode(userId, modeId))) throw new HttpError(404, 'NOT_FOUND', 'Режим не найден')
+    } else {
+      const fallback = await defaultModeId(userId)
+      if (!fallback) throw new HttpError(400, 'INVALID_MODE', 'У пользователя нет режимов')
+      modeId = fallback
+    }
 
     let parsed
     try {
@@ -114,7 +129,6 @@ ranepaRouter.post('/import', async (req, res, next) => {
       return
     }
 
-    const userId = req.userId
     const syncedAt = new Date().toISOString()
     // Пустой/отсутствующий фильтр = все группы (обратная совместимость)
     const selected = groups && groups.length > 0 ? new Set(groups) : null
@@ -128,14 +142,14 @@ ranepaRouter.post('/import', async (req, res, next) => {
       const rows = [
         ...parsed.lessons
           .filter((l) => !selected || selected.has(l.rawGroup))
-          .map((l) => lessonRow(userId, url, l)),
+          .map((l) => lessonRow(userId, modeId, url, l)),
         ...parsed.invalid.flatMap((l, index) => {
           if (selected && !selected.has(l.rawGroup)) return []
           const date = fixedDates.get(index)
           if (!date) return []
           const [y, m, d] = date.split('-').map(Number)
           return [
-            lessonRow(userId, url, {
+            lessonRow(userId, modeId, url, {
               title: l.title,
               weekday: new Date(y, m - 1, d).getDay(),
               startTime: l.startTime,
@@ -152,9 +166,9 @@ ranepaRouter.post('/import', async (req, res, next) => {
       const inserted = rows.length > 0 ? await tx.insert(lessons).values(rows).returning() : []
       await tx
         .insert(ranepaImports)
-        .values({ userId, url, groupName: parsed.groupName, syncedAt, groups: groups ?? [] })
+        .values({ userId, modeId, url, groupName: parsed.groupName, syncedAt, groups: groups ?? [] })
         .onConflictDoUpdate({
-          target: [ranepaImports.userId, ranepaImports.url],
+          target: [ranepaImports.userId, ranepaImports.modeId, ranepaImports.url],
           set: { groupName: parsed.groupName, syncedAt, groups: groups ?? [] },
         })
       return inserted
