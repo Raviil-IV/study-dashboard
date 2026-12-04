@@ -133,6 +133,63 @@ describe('parseScheduleHtml', () => {
     expect(result.lessons[0].endTime).toBe('10:30')
   })
 
+  it('defaults the end time for session rows with only a start time', () => {
+    const html = page(
+      row(['Вт.', '15', '12', '08.30', 'БИ-3-24-04', 'З', 'ЗАЧЕТ: Деловой английский язык', '', '<em>Щербакова В.С.</em>', 'СДО РАНХиГС']) +
+        row(['Пт.', '18', '12', '15.00', 'БИ-3-24-04', 'Э', 'ЭКЗАМЕН: Методы принятия решений', '<em>доц.</em>', '<em>Копосова М.Р.</em>', '315']),
+    )
+
+    const result = parseScheduleHtml(html, NOW)
+
+    expect(result.lessons).toHaveLength(2)
+    expect(result.lessons[0]).toMatchObject({
+      date: '2026-12-15',
+      startTime: '08:30',
+      endTime: '10:00',
+      type: 'З',
+      location: 'СДО РАНХиГС',
+    })
+    expect(result.lessons[1]).toMatchObject({ startTime: '15:00', endTime: '16:30', type: 'Э' })
+  })
+
+  it('normalizes single-digit hour in a start-only time cell', () => {
+    const html = page(row(['Сб.', '05', '12', '9.00', 'БИ-4-26-02', 'З', 'ЗАЧЕТ: Интеллектуальный анализ', '', '', '311']))
+
+    const result = parseScheduleHtml(html, NOW)
+
+    expect(result.lessons[0].startTime).toBe('09:00')
+    expect(result.lessons[0].endTime).toBe('10:30')
+  })
+
+  it('clamps the default end time to the end of the day', () => {
+    const html = page(row(['Пн.', '21', '12', '23.30', 'БИ-4-26-02', 'Э', 'Поздний экзамен', '', '', '101']))
+
+    const result = parseScheduleHtml(html, NOW)
+
+    expect(result.lessons[0].startTime).toBe('23:30')
+    expect(result.lessons[0].endTime).toBe('23:59')
+  })
+
+  it('keeps the default end time on start-only rows with broken dates', () => {
+    const html = page(
+      row(['Пн.', '310', '10', '08.30', 'БИ-3-24-04', 'З', 'Зачёт с битой датой', '', '', '']) +
+        row(['Пн.', '12', '10', '08.30', 'БИ-3-24-04', 'З', 'Зачёт с датой', '', '', '']),
+    )
+
+    const result = parseScheduleHtml(html, NOW)
+
+    expect(result.lessons).toHaveLength(1)
+    expect(result.lessons[0].title).toBe('Зачёт с датой')
+    expect(result.invalid).toHaveLength(1)
+    expect(result.invalid[0]).toMatchObject({
+      title: 'Зачёт с битой датой',
+      startTime: '08:30',
+      endTime: '10:00',
+      rawDay: '310',
+      reason: 'malformed',
+    })
+  })
+
   it('supports full dates in the date cell', () => {
     const html = page(row(['Пн.', '01.09.2026', '', '18.30-21.20', 'БИ-4-26-02', 'Л', 'Лекция с полной датой', '', '', '']))
 

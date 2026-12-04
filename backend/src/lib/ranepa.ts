@@ -64,11 +64,37 @@ export function colorForLocation(location?: string): LessonColor | undefined {
   return undefined
 }
 
-const TIME_RE = /(\d{1,2})\.(\d{2})\s*-\s*(\d{1,2})\.(\d{2})/
-const FULL_DATE_RE = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/
-
 const pad = (n: number): string => String(n).padStart(2, '0')
 const padDate = (d: number): string => String(d).padStart(2, '0')
+
+const TIME_RE = /(\d{1,2})\.(\d{2})\s*-\s*(\d{1,2})\.(\d{2})/
+// На сессионных страницах у зачётов и экзаменов указано только время начала
+const SINGLE_TIME_RE = /^(\d{1,2})\.(\d{2})$/
+const FULL_DATE_RE = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/
+
+/** Длительность занятия, если на сайте указано только время начала (одна пара) */
+const DEFAULT_LESSON_MINUTES = 90
+
+const LAST_MINUTE_OF_DAY = 23 * 60 + 59
+
+function parseTimeCell(cell: string): { startTime: string; endTime: string } | undefined {
+  const range = TIME_RE.exec(cell)
+  if (range) {
+    const [, sh, sm, eh, em] = range.map(Number)
+    return { startTime: `${pad(sh)}:${pad(sm)}`, endTime: `${pad(eh)}:${pad(em)}` }
+  }
+
+  const single = SINGLE_TIME_RE.exec(cell)
+  if (!single) return undefined
+  const [, h, m] = single.map(Number)
+  const startMinutes = h * 60 + m
+  if (startMinutes > LAST_MINUTE_OF_DAY) return undefined
+  const endMinutes = Math.min(startMinutes + DEFAULT_LESSON_MINUTES, LAST_MINUTE_OF_DAY)
+  return {
+    startTime: `${pad(h)}:${pad(m)}`,
+    endTime: `${pad(Math.floor(endMinutes / 60))}:${pad(endMinutes % 60)}`,
+  }
+}
 
 function toISODate(day: number, month: number, year: number): string {
   return `${year}-${padDate(month)}-${padDate(day)}`
@@ -152,16 +178,13 @@ export function parseScheduleHtml(html: string, now: Date = new Date()): ParsedS
     const title = cells.eq(6).text().trim().replace(/\s+/g, ' ')
     if (!title) return
 
-    const timeMatch = TIME_RE.exec(timeCell)
-    if (!timeMatch) return
+    const times = parseTimeCell(timeCell)
+    if (!times) return
+    const { startTime, endTime } = times
 
     const group = cells.eq(4).text().trim()
     if (group && !detectedGroup) detectedGroup = group
     const rawGroup = group
-
-    const [, sh, sm, eh, em] = timeMatch.map(Number)
-    const startTime = `${pad(sh)}:${pad(sm)}`
-    const endTime = `${pad(eh)}:${pad(em)}`
 
     const type = cells.eq(5).text().trim() || undefined
     const position = cells.eq(7).text().trim()
